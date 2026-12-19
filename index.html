@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- CSP -->
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Inspect .eml files entirely in your browser. Nothing is uploaded." />
+    <title>EML Viewer</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">✉</span>
+        <span>EML Viewer</span>
+      </div>
+      <p class="privacy">Runs only in your browser. Your file is never uploaded.</p>
+      <button id="clear" class="btn danger" type="button" hidden>Clear &amp; delete</button>
+    </header>
+
+    <main>
+      <input id="file" type="file" accept=".eml,message/rfc822" hidden />
+      <section id="drop" class="drop" tabindex="0" aria-label="Choose an .eml file">
+        <div class="drop-inner">
+          <div class="drop-icon" aria-hidden="true">⇪</div>
+          <p class="drop-title">Drop an <code>.eml</code> file here</p>
+          <p class="drop-sub">or <button id="pick" type="button" class="link">choose a file</button></p>
+          <p class="drop-note">
+            The file is read in memory only. It is not stored, cached or sent anywhere,
+            and it is gone when you press “Clear” or close this tab.
+          </p>
+        </div>
+      </section>
+
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <section id="viewer" hidden>
+        <div class="file-meta" id="file-meta"></div>
+        <nav class="tabs" role="tablist">
+          <button role="tab" data-tab="message" aria-selected="true">Message</button>
+          <button role="tab" data-tab="headers">Headers</button>
+          <button role="tab" data-tab="raw">Raw</button>
+          <button role="tab" data-tab="attachments">Attachments <span class="count" id="att-count"></span></button>
+          <button role="tab" data-tab="links">Links <span class="count" id="link-count"></span></button>
+        </nav>
+        <div class="panel" data-panel="message"></div>
+        <div class="panel" data-panel="headers" hidden></div>
+        <div class="panel" data-panel="raw" hidden></div>
+        <div class="panel" data-panel="attachments" hidden></div>
+        <div class="panel" data-panel="links" hidden></div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      Open source · no server · no tracking ·
+      <a href="https://github.com/Rojh2/eml-viewer" id="repo-link" rel="noopener noreferrer">source on GitHub</a>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
