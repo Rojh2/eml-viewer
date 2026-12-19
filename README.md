@@ -21,15 +21,19 @@ Open and inspect `.eml` email files **entirely in your browser**. No server, no 
 
 What the app can't control: your operating system may write memory to a swap file, and your browser has internal behaviour of its own. The app itself makes no copies.
 
-## Security model
+## How it works and how it keeps you safe
 
-Emails can be hostile, so the viewer:
+Emails can be hostile, so nothing in them is allowed to run:
 
-1. parses HTML in an inert `DOMParser` document and removes scripts, event handlers, frames, meta refreshes and `javascript:` URLs;
-2. disables every link (you can hover to see the destination, or use the Links tab);
-3. shows content in an `<iframe sandbox>` with **no** permissions: no scripts, no same-origin access, no popups, no forms, no navigation;
-4. applies a Content-Security-Policy both to the page and to each frame;
-5. renders PDFs to plain canvas images with [pdf.js](https://mozilla.github.io/pdf.js/), so links and scripts in the PDF are inactive.
+1. **No server.** Your file is read and processed only inside your browser tab, and the page's Content Security Policy blocks sending data anywhere else.
+2. **HTML is cleaned and sealed off.** Scripts, event handlers, redirects and frames are removed in an inert copy. The result is shown in an `<iframe sandbox>` with **no** permissions (no scripts, no same-origin access, no popups, no forms, no navigation), plus its own strict CSP.
+3. **Links are disabled.** Hover to see where they point, or use the Links tab, which flags deceptive links.
+4. **PDFs are drawn as pictures** with [pdf.js](https://mozilla.github.io/pdf.js/). PDF JavaScript, forms, links and launch actions never run.
+5. **Word files can't run macros.** They are converted to plain HTML, then cleaned and sandboxed like an email.
+6. **Other files are never opened.** They can only be saved (after a warning) or copied as base64.
+7. **Remote content is blocked** by default, so tracking pixels can't tell the sender you opened the email.
+
+📖 **Full explanation, with diagrams and limits: [docs/how-it-works.md](docs/how-it-works.md)** · Reporting a problem: [SECURITY.md](SECURITY.md)
 
 SPF/DKIM/DMARC are shown as reported by the receiving mail server. This app doesn't re-verify signatures, because that would need DNS lookups.
 
