@@ -29,7 +29,7 @@ export function headerTable(headers: RawHeader[]): HTMLElement {
 
 function partTitle(p: RawPart): string {
   const bits = [p.contentType];
-  if (!p.children.length) bits.push(p.encoding);
+  if (!p.contentType.startsWith('multipart/')) bits.push(p.encoding);
   if (p.charset) bits.push(p.charset);
   return bits.join(' · ');
 }
@@ -44,7 +44,10 @@ function contentButton(p: RawPart): HTMLButtonElement {
 }
 
 function renderPart(p: RawPart): HTMLElement {
-  const isLeaf = !p.children.length;
+  // A multipart is only a container. Everything else has content of its own, even an
+  // attached email, which also shows the parts found inside it.
+  const isLeaf = !p.contentType.startsWith('multipart/');
+  const hasChildren = p.children.length > 0;
 
   const summary = h('summary', {},
     h('span', { class: 'part-num' }, `Part ${p.path}`),
@@ -55,7 +58,7 @@ function renderPart(p: RawPart): HTMLElement {
     // Visible without opening the part.
     isLeaf ? contentButton(p) : null,
   );
-  const details = h('details', { class: 'part', open: isLeaf ? undefined : true }, summary);
+  const details = h('details', { class: 'part', open: isLeaf && !hasChildren ? undefined : true }, summary);
 
   // Build the (possibly large) contents only when opened.
   let built = false;
@@ -71,11 +74,12 @@ function renderPart(p: RawPart): HTMLElement {
       h('summary', {}, `Part headers (${p.headers.length})`),
       headerTable(p.headers));
     details.append(more, hdrs);
-    if (isLeaf) {
+    if (hasChildren) {
+      if (isLeaf) details.append(h('h4', {}, '📨 Attached email — its parts:'));
+      details.append(h('div', { class: 'part-children' }, p.children.map(renderPart)));
+    } else if (isLeaf) {
       details.append(h('h4', {}, p.encoding === 'base64' ? 'Content (base64)' : 'Content'),
         preview(p.encoding === 'quoted-printable' ? (decodedText(p) ?? p.body) : p.body));
-    } else {
-      details.append(h('div', { class: 'part-children' }, p.children.map(renderPart)));
     }
   };
   if (details.open) build();

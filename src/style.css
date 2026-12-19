@@ -187,3 +187,10 @@ pre.part-body { max-height: 320px; }
 .part > summary .btn { margin-left: auto; }
 .part-headers { margin: 4px 12px 8px; }
 .part-headers > summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 4px 0; }
+
+/* Attached (nested) emails */
+.notice.nested { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--text); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.crumb-sep { color: var(--muted); }
+#file-meta .link { font-weight: 600; }

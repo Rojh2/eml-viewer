@@ -119,8 +119,18 @@ export function parseRawMessage(source: string): RawPart {
           part.children.push(parse(s, path ? `${path}.${i + 1}` : String(i + 1), depth + 1));
         }
       });
-    } else if (contentType === 'message/rfc822' && !['base64', 'quoted-printable'].includes(part.encoding)) {
-      part.children.push(parse(body, path ? `${path}.1` : '1', depth + 1));
+    } else if (contentType === 'message/rfc822' || /\.eml$/i.test(part.filename)) {
+      // An attached email: decode it (often base64) and show its parts too.
+      let inner: string | null = body;
+      try {
+        if (part.encoding === 'base64') inner = new TextDecoder('utf-8').decode(decodeB64(body));
+        else if (part.encoding === 'quoted-printable') inner = new TextDecoder('utf-8').decode(decodeQP(body));
+      } catch {
+        inner = null;
+      }
+      if (inner && /^[\x21-\x39\x3b-\x7e]+:/m.test(inner.slice(0, 2000))) {
+        part.children.push(parse(inner, path ? `${path}.1` : '1', depth + 1));
+      }
     }
     return part;
   };

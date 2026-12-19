@@ -8,6 +8,7 @@ Open and inspect `.eml` email files **entirely in your browser**. No server, no 
 - **Headers:** SPF / DKIM / DMARC results, the delivery path (`Received` hops with delays), and a searchable list of every header, each with a copy button.
 - **Raw:** the full source, or a *Headers & parts* view that splits it into headers and MIME parts. Copy buttons on every header (value or full line). Each part has a one-click **Copy base64** (attachments, images) or **Copy content** (text), plus copies of its headers or the whole part.
 - **Attachments:** preview PDFs, Word (`.docx`) documents, images, text and HTML files. Anything can also be saved, or copied as base64.
+- **Attached emails** (e.g. a reported phishing email sent as an `.eml` attachment): open them in the full viewer with **Open as email**, and go back with the breadcrumb. The Raw view also lists their parts, so you can copy the base64 of files inside them.
 - **Links:** every link in the email, with a warning when the text shows one address but the link goes to another.
 - **Warnings** for common phishing signs: a Reply-To on another domain, a sender name that holds a different email address, and failed authentication.
 

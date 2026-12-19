@@ -62,23 +62,47 @@ async function load(file: File) {
     showError(`This file is ${formatBytes(file.size)}. The limit is ${formatBytes(MAX_SIZE)} because everything is kept in memory.`);
     return;
   }
-  let bytes: Uint8Array;
-  let email: Email;
   try {
-    bytes = new Uint8Array(await file.arrayBuffer());
-    email = await PostalMime.parse(bytes, { attachmentEncoding: 'arraybuffer', rfc822Attachments: true });
-  } catch (err) {
-    showError(`Could not read this file as an email: ${(err as Error).message}`);
-    return;
+    await openEmail(file.name, new Uint8Array(await file.arrayBuffer()));
   } finally {
     fileInput.value = ''; // drop the browser's reference to the chosen file
   }
-  render(file.name, file.size, bytes, email);
+}
+
+// ---------- nested emails (an email attached to an email) ----------
+
+interface Level { name: string; bytes: Uint8Array; email: Email }
+/** The outer email first, then any attached email the user opened. Memory only. */
+let stack: Level[] = [];
+
+async function openEmail(name: string, bytes: Uint8Array): Promise<void> {
+  let email: Email;
+  try {
+    email = await PostalMime.parse(bytes, { attachmentEncoding: 'arraybuffer', rfc822Attachments: true });
+  } catch (err) {
+    showError(`Could not read “${name}” as an email: ${(err as Error).message}`);
+    return;
+  }
+  stack.push({ name, bytes, email });
+  showLevel(stack.length - 1);
+}
+
+function showLevel(i: number) {
+  stack = stack.slice(0, i + 1);
+  clearView();
+  const top = stack[i];
+  render(top.name, top.bytes.byteLength, top.bytes, top.email);
+  window.scrollTo({ top: 0 });
+}
+
+function isEmailAttachment(a: Attachment): boolean {
+  return kindOf(a) === 'eml';
 }
 
 // ---------- clearing ----------
 
-function clearAll() {
+/** Remove everything rendered for the email on screen (not the stack). */
+function clearView() {
   session.clear();
   document.querySelectorAll('iframe').forEach((f) => {
     f.srcdoc = '';
@@ -86,6 +110,14 @@ function clearAll() {
   });
   document.querySelectorAll('[data-panel]').forEach((p) => p.replaceChildren());
   $('#file-meta').replaceChildren();
+  errorBox.hidden = true;
+  selectTab('message');
+}
+
+/** Forget everything: the outer email and any opened attached emails. */
+function clearAll() {
+  clearView();
+  stack = [];
   viewer.hidden = true;
   drop.hidden = false;
   clearBtn.hidden = true;
@@ -113,7 +145,19 @@ function render(name: string, size: number, bytes: Uint8Array, email: Email) {
   drop.hidden = true;
   viewer.hidden = false;
   clearBtn.hidden = false;
-  $('#file-meta').append(h('strong', {}, name), ` · ${formatBytes(size)}`);
+  const meta = $('#file-meta');
+  stack.forEach((lvl, i) => {
+    if (i > 0) meta.append(h('span', { class: 'crumb-sep' }, ' › 📎 '));
+    if (i < stack.length - 1) {
+      const back = h('button', { type: 'button', class: 'link', title: 'Go back to this email' }, lvl.name);
+      back.addEventListener('click', () => showLevel(i));
+      meta.append(back);
+    } else {
+      meta.append(h('strong', {}, name));
+    }
+  });
+  meta.append(` · ${formatBytes(size)}`);
+  if (stack.length > 1) meta.append(h('span', { class: 'muted small' }, ' — attached email'));
 
   const cidMap = new Map<string, string>();
   for (const a of email.attachments) {
@@ -161,6 +205,13 @@ function renderMessage(email: Email, prepared: ReturnType<typeof prepareHtml> | 
   for (const w of analyse(email)) {
     p.append(h('p', { class: `notice ${w.level}` }, w.level === 'warn' ? '⚠ ' : 'ℹ ', w.text));
   }
+
+  // Attached emails (e.g. a reported phishing email): offer to open them.
+  email.attachments.filter((a) => !a.related && isEmailAttachment(a)).forEach((a, i) => {
+    const open = h('button', { type: 'button', class: 'btn small' }, 'Open attached email');
+    open.addEventListener('click', () => void openEmail(displayName(a, i), toUint8(a.content)));
+    p.append(h('p', { class: 'notice nested' }, `📨 This email has an attached email: “${displayName(a, i)}”. `, open));
+  });
 
   // Attachment chips
   const atts = email.attachments.filter((a) => !a.related);
@@ -247,6 +298,7 @@ function renderAttachments(atts: Attachment[]) {
         h('span', { class: 'att-name' }, displayName(a, i)),
         h('span', { class: 'muted small' }, `${a.mimeType} · ${sizeOf(a)}`),
         h('span', { class: 'spacer' }),
+        kind === 'eml' ? openNestedButton(a, i) : null,
         copyButton(() => bytesToBase64(toUint8(a.content)), 'Copy base64', 'Copy the file as base64'),
         kind !== 'other' ? previewBtn : null,
         downloadButton(a, i),
@@ -254,6 +306,12 @@ function renderAttachments(atts: Attachment[]) {
       area,
     ));
   });
+}
+
+function openNestedButton(a: Attachment, i: number): HTMLButtonElement {
+  const b = h('button', { type: 'button', class: 'btn small primary' }, 'Open as email');
+  b.addEventListener('click', () => void openEmail(displayName(a, i), toUint8(a.content)));
+  return b;
 }
 
 function renderLinks(links: LinkInfo[]) {
