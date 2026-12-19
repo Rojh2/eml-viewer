@@ -161,3 +161,23 @@ tr.mismatch td { background: var(--bad-bg); }
   .privacy { display: none; }
   .panel { padding: 12px; }
 }
+
+/* Copy buttons */
+.btn.copy { font-size: 12px; padding: 2px 8px; white-space: nowrap; }
+.btn.copy.done { color: var(--ok); border-color: var(--ok); }
+td.copy-cell { width: 1%; white-space: nowrap; text-align: right; }
+td.copy-cell .btn + .btn { margin-left: 4px; }
+.raw-bar { align-items: center; gap: 8px; }
+.headers h3 { display: flex; align-items: center; gap: 8px; }
+
+/* Raw → Headers & parts */
+.part { border: 1px solid var(--line); border-radius: var(--radius); margin: 8px 0; background: var(--surface); }
+.part > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer; }
+.part[open] > summary { border-bottom: 1px solid var(--line); }
+.part > :not(summary) { margin-left: 12px; margin-right: 12px; }
+.part h4 { font-size: 13px; color: var(--muted); font-weight: 500; margin: 12px 12px 4px; }
+.part-num { font-weight: 650; }
+.part-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.part-children { margin: 8px 0 12px; }
+.part-children.top { margin-left: 0; }
+pre.part-body { max-height: 320px; }

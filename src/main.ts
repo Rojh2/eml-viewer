@@ -5,6 +5,7 @@ import { h, formatBytes, toUint8, bytesToBase64 } from './dom';
 import { session } from './session';
 import { analyse, formatAddress, renderHeaders } from './headers';
 import { buildSrcdoc, linksFromText, prepareHtml, sandboxFrame, wrapPlainText, type LinkInfo } from './sandbox';
+import { renderRaw } from './rawview';
 import { displayName, downloadButton, kindOf, renderAttachment, sizeOf } from './attachments';
 
 const MAX_SIZE = 100 * 1024 * 1024; // 100 MB: everything is held in memory
@@ -128,7 +129,7 @@ function render(name: string, size: number, bytes: Uint8Array, email: Email) {
 
   renderMessage(email, prepared);
   panel('headers').append(renderHeaders(email));
-  renderRaw(bytes);
+  renderRaw(panel('raw'), bytes);
   const visible = email.attachments.filter((a) => !a.related);
   renderAttachments(visible);
   renderLinks(links);
@@ -211,18 +212,6 @@ function renderMessage(email: Email, prepared: ReturnType<typeof prepareHtml> | 
   };
 
   draw();
-}
-
-function renderRaw(bytes: Uint8Array) {
-  const p = panel('raw');
-  const text = new TextDecoder('utf-8').decode(bytes);
-  const copy = h('button', { type: 'button', class: 'btn small' }, 'Copy');
-  copy.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(text);
-    copy.textContent = 'Copied';
-    setTimeout(() => (copy.textContent = 'Copy'), 1500);
-  });
-  p.append(h('div', { class: 'raw-bar' }, copy), h('pre', { class: 'raw' }, text));
 }
 
 function renderAttachments(atts: Attachment[]) {

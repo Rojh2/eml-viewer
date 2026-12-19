@@ -39,3 +39,39 @@ export function bytesToBase64(bytes: Uint8Array): string {
   }
   return btoa(bin);
 }
+
+/** Copy text to the clipboard (user-initiated only). Falls back for non-secure origins. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.append(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { /* ignore */ }
+    ta.remove();
+    return ok;
+  }
+}
+
+/** A small "Copy" button. `get` is called on click, so large values are built lazily. */
+export function copyButton(get: () => string, label = 'Copy', title?: string): HTMLButtonElement {
+  const btn = h('button', { type: 'button', class: 'btn small copy', title: title ?? label }, label);
+  btn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const ok = await copyText(get());
+    btn.textContent = ok ? 'Copied ✓' : 'Copy failed';
+    btn.classList.toggle('done', ok);
+    setTimeout(() => {
+      btn.textContent = label;
+      btn.classList.remove('done');
+    }, 1400);
+  });
+  return btn;
+}

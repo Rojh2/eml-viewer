@@ -1,5 +1,5 @@
 import type { Address, Email, Header } from 'postal-mime';
-import { h } from './dom';
+import { h, copyButton } from './dom';
 
 export function formatAddress(a?: Address | Address[]): string {
   if (!a) return '';
@@ -171,8 +171,14 @@ export function renderHeaders(email: Email): HTMLElement {
 
   const filter = h('input', { type: 'search', placeholder: 'Filter headers…', class: 'filter', 'aria-label': 'Filter headers' });
   const tbody = h('tbody');
-  const rows = email.headers.map((hd) => {
-    const tr = h('tr', {}, h('td', { class: 'mono key' }, hd.originalKey), h('td', { class: 'mono val' }, hd.value));
+  const rows = email.headers.map((hd, i) => {
+    const line = email.headerLines[i]?.line ?? `${hd.originalKey}: ${hd.value}`;
+    const tr = h('tr', {},
+      h('td', { class: 'mono key' }, hd.originalKey),
+      h('td', { class: 'mono val' }, hd.value),
+      h('td', { class: 'copy-cell' },
+        copyButton(() => hd.value, 'Copy', `Copy the value of ${hd.originalKey}`),
+        copyButton(() => line, 'Line', `Copy the full ${hd.originalKey} header as it appears in the file`)));
     tbody.append(tr);
     return { tr, text: `${hd.key}: ${hd.value}`.toLowerCase() };
   });

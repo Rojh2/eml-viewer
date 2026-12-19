@@ -5,8 +5,8 @@ Open and inspect `.eml` email files **entirely in your browser**. No server, no 
 **Features**
 
 - **Message:** the rendered email (HTML or plain text) in a locked-down sandbox, with inline (`cid:`) images.
-- **Headers:** SPF / DKIM / DMARC results, the delivery path (`Received` hops with delays), and a searchable list of every header.
-- **Raw:** the full source of the message.
+- **Headers:** SPF / DKIM / DMARC results, the delivery path (`Received` hops with delays), and a searchable list of every header, each with a copy button.
+- **Raw:** the full source, or a *Headers & parts* view that splits it into headers and MIME parts. Copy buttons on every header (value or full line), and for each part: its headers, its body exactly as encoded (e.g. base64), the decoded text, or the whole part.
 - **Attachments:** preview PDFs, Word (`.docx`) documents, images, text and HTML files. Anything can also be saved.
 - **Links:** every link in the email, with a warning when the text shows one address but the link goes to another.
 - **Warnings** for common phishing signs: a Reply-To on another domain, a sender name that holds a different email address, and failed authentication.
