@@ -12,6 +12,21 @@ export function formatAddress(a?: Address | Address[]): string {
     .join(', ');
 }
 
+/** Just the email addresses, comma-separated (no display names, no <>). */
+export function addressesOnly(a?: Address | Address[]): string {
+  if (!a) return '';
+  const list = Array.isArray(a) ? a : [a];
+  return list.flatMap((x) => (x.group ? x.group.map((m) => m.address) : [x.address ?? '']))
+    .filter(Boolean).join(', ');
+}
+
+/** Value for copying: strips the <> around a single address or ID, e.g. Return-Path. */
+export function copyValue(v: string): string {
+  const t = v.trim();
+  const m = t.match(/^<([^<>]*)>$/);
+  return m ? m[1] : t;
+}
+
 function domainOf(addr?: string): string | null {
   if (!addr) return null;
   const m = addr.replace(/[<>]/g, '').trim().match(/@([^@\s]+)$/);
@@ -177,7 +192,7 @@ export function renderHeaders(email: Email): HTMLElement {
       h('td', { class: 'mono key' }, hd.originalKey),
       h('td', { class: 'mono val' }, hd.value),
       h('td', { class: 'copy-cell' },
-        copyButton(() => hd.value, 'Copy', `Copy the value of ${hd.originalKey}`),
+        copyButton(() => copyValue(hd.value), 'Copy value', `Copy the value of ${hd.originalKey}`),
         copyButton(() => line, 'Line', `Copy the full ${hd.originalKey} header as it appears in the file`)));
     tbody.append(tr);
     return { tr, text: `${hd.key}: ${hd.value}`.toLowerCase() };

@@ -1,4 +1,5 @@
 import { h, copyButton, formatBytes } from './dom';
+import { copyValue } from './headers';
 import { decodedText, isTextual, parseRawMessage, type RawHeader, type RawPart } from './rawparts';
 
 const PREVIEW_CHARS = 20_000; // shown on screen; copy always takes the full text
@@ -20,7 +21,7 @@ export function headerTable(headers: RawHeader[]): HTMLElement {
       h('td', { class: 'mono key' }, hd.key),
       h('td', { class: 'mono val' }, hd.value),
       h('td', { class: 'copy-cell' },
-        copyButton(() => hd.value, 'Copy', `Copy the value of ${hd.key}`),
+        copyButton(() => copyValue(hd.value), 'Copy value', `Copy the value of ${hd.key}`),
         copyButton(() => hd.line, 'Line', `Copy the full ${hd.key} header as it appears in the file`)),
     )),
   )));
@@ -33,35 +34,46 @@ function partTitle(p: RawPart): string {
   return bits.join(' · ');
 }
 
+/** The main thing a person wants from a part: its content. */
+function contentButton(p: RawPart): HTMLButtonElement {
+  if (p.encoding === 'base64') {
+    // One clean line of base64 for the whole file (line breaks removed).
+    return copyButton(() => p.body.replace(/\s+/g, ''), 'Copy base64', 'Copy the base64 content of this part');
+  }
+  return copyButton(() => decodedText(p) ?? p.body, 'Copy content', 'Copy the content of this part as text');
+}
+
 function renderPart(p: RawPart): HTMLElement {
   const isLeaf = !p.children.length;
-  const actions = h('div', { class: 'part-actions' },
-    copyButton(() => p.headerText, 'Copy headers'),
-    isLeaf ? copyButton(() => p.body, `Copy body (${p.encoding})`, 'Copy the body exactly as encoded in the file') : null,
-    isLeaf && isTextual(p) && ['base64', 'quoted-printable'].includes(p.encoding)
-      ? copyButton(() => decodedText(p) ?? '', 'Copy decoded text')
-      : null,
-    copyButton(() => p.source, 'Copy whole part'),
-  );
 
-  const details = h('details', { class: 'part', open: isLeaf ? undefined : true },
-    h('summary', {},
-      h('span', { class: 'part-num' }, `Part ${p.path}`),
-      h('span', { class: 'mono' }, partTitle(p)),
-      p.filename ? h('span', { class: 'att-name' }, p.filename) : null,
-      isLeaf ? h('span', { class: 'muted small' }, formatBytes(p.body.length)) : null,
-    ),
-    actions,
+  const summary = h('summary', {},
+    h('span', { class: 'part-num' }, `Part ${p.path}`),
+    h('span', { class: 'mono' }, partTitle(p)),
+    p.filename ? h('span', { class: 'att-name' }, p.filename) : null,
+    isLeaf ? h('span', { class: 'muted small' }, formatBytes(p.body.length)) : null,
+    h('span', { class: 'spacer' }),
+    // Visible without opening the part.
+    isLeaf ? contentButton(p) : null,
   );
+  const details = h('details', { class: 'part', open: isLeaf ? undefined : true }, summary);
 
   // Build the (possibly large) contents only when opened.
   let built = false;
   const build = () => {
     if (built) return;
     built = true;
-    details.append(h('h4', {}, 'Part headers'), headerTable(p.headers));
+    const more = h('div', { class: 'part-actions' },
+      isLeaf && p.encoding === 'base64' && isTextual(p) ? copyButton(() => decodedText(p) ?? '', 'Copy decoded text') : null,
+      isLeaf && p.encoding === 'quoted-printable' ? copyButton(() => p.body, 'Copy encoded (quoted-printable)') : null,
+      copyButton(() => p.source, 'Copy whole part (headers + body)'),
+    );
+    const hdrs = h('details', { class: 'part-headers' },
+      h('summary', {}, `Part headers (${p.headers.length})`),
+      headerTable(p.headers));
+    details.append(more, hdrs);
     if (isLeaf) {
-      details.append(h('h4', {}, `Body (${p.encoding})`), preview(p.body));
+      details.append(h('h4', {}, p.encoding === 'base64' ? 'Content (base64)' : 'Content'),
+        preview(p.encoding === 'quoted-printable' ? (decodedText(p) ?? p.body) : p.body));
     } else {
       details.append(h('div', { class: 'part-children' }, p.children.map(renderPart)));
     }
@@ -92,8 +104,7 @@ export function renderRaw(target: HTMLElement, bytes: Uint8Array): void {
         wrap.append(h('h3', {}, 'MIME parts'), h('div', { class: 'part-children top' }, root.children.map(renderPart)));
       } else {
         wrap.append(h('h3', {}, `Body (${root.encoding})`), h('div', { class: 'part-actions' },
-          copyButton(() => root.body, `Copy body (${root.encoding})`),
-          ['base64', 'quoted-printable'].includes(root.encoding) ? copyButton(() => decodedText(root) ?? '', 'Copy decoded text') : null,
+          contentButton(root),
         ), preview(root.body));
       }
       return wrap;

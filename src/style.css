@@ -181,3 +181,9 @@ td.copy-cell .btn + .btn { margin-left: 4px; }
 .part-children { margin: 8px 0 12px; }
 .part-children.top { margin-left: 0; }
 pre.part-body { max-height: 320px; }
+
+.summary td.copy-cell { padding-left: 12px; vertical-align: top; }
+.summary tr:first-child td.copy-cell { font-size: inherit; font-weight: normal; }
+.part > summary .btn { margin-left: auto; }
+.part-headers { margin: 4px 12px 8px; }
+.part-headers > summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 4px 0; }

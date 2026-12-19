@@ -1,9 +1,9 @@
 import PostalMime from 'postal-mime';
 import type { Attachment, Email } from 'postal-mime';
 import './style.css';
-import { h, formatBytes, toUint8, bytesToBase64 } from './dom';
+import { h, formatBytes, toUint8, bytesToBase64, copyButton } from './dom';
 import { session } from './session';
-import { analyse, formatAddress, renderHeaders } from './headers';
+import { addressesOnly, analyse, copyValue, formatAddress, renderHeaders } from './headers';
 import { buildSrcdoc, linksFromText, prepareHtml, sandboxFrame, wrapPlainText, type LinkInfo } from './sandbox';
 import { renderRaw } from './rawview';
 import { displayName, downloadButton, kindOf, renderAttachment, sizeOf } from './attachments';
@@ -139,14 +139,23 @@ function render(name: string, size: number, bytes: Uint8Array, email: Email) {
 
 function renderMessage(email: Email, prepared: ReturnType<typeof prepareHtml> | null) {
   const p = panel('message');
-  const row = (k: string, v?: string) => (v ? h('tr', {}, h('th', {}, k), h('td', {}, v)) : null);
+  // Each row: label, what is shown, what "Copy" puts on the clipboard (just the content).
+  const row = (k: string, shown?: string, copy?: string) => (shown
+    ? h('tr', {}, h('th', {}, k), h('td', {}, shown),
+      h('td', { class: 'copy-cell' }, copyButton(() => copy ?? shown, 'Copy', `Copy ${k}`)))
+    : null);
+  const date = email.date
+    ? (isNaN(new Date(email.date).getTime()) ? email.date : new Date(email.date).toLocaleString())
+    : undefined;
   p.append(h('table', { class: 'summary' }, h('tbody', {},
-    row('Subject', email.subject || '(no subject)'),
-    row('From', formatAddress(email.from)),
-    row('Reply-To', formatAddress(email.replyTo)),
-    row('To', formatAddress(email.to)),
-    row('Cc', formatAddress(email.cc)),
-    row('Date', email.date ? new Date(email.date).toString() === 'Invalid Date' ? email.date : new Date(email.date).toLocaleString() : undefined),
+    row('Subject', email.subject || '(no subject)', email.subject || ''),
+    row('From', formatAddress(email.from), addressesOnly(email.from)),
+    row('Reply-To', formatAddress(email.replyTo), addressesOnly(email.replyTo)),
+    row('Return-Path', email.returnPath ? copyValue(email.returnPath) : undefined),
+    row('To', formatAddress(email.to), addressesOnly(email.to)),
+    row('Cc', formatAddress(email.cc), addressesOnly(email.cc)),
+    row('Date', date, email.date),
+    row('Message-ID', email.messageId ? copyValue(email.messageId) : undefined),
   )));
 
   for (const w of analyse(email)) {
@@ -238,6 +247,7 @@ function renderAttachments(atts: Attachment[]) {
         h('span', { class: 'att-name' }, displayName(a, i)),
         h('span', { class: 'muted small' }, `${a.mimeType} · ${sizeOf(a)}`),
         h('span', { class: 'spacer' }),
+        copyButton(() => bytesToBase64(toUint8(a.content)), 'Copy base64', 'Copy the file as base64'),
         kind !== 'other' ? previewBtn : null,
         downloadButton(a, i),
       ),
